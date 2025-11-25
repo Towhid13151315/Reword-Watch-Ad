@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tasks & Rewards Mini App</title>
+<style>
+  /* --- Styling (unchanged for aesthetics) --- */
+  body {
+    background: #000; 
+    color: #fff; 
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+    min-height: 100vh;
+    box-sizing: border-box;
+    position: relative;
+  }
+
+  .app-container {
+    width: 100%;
+    max-width: 400px;
+    background: #000;
+    padding: 10px 10px 70px 10px; 
+    box-sizing: border-box;
+    flex-grow: 1;
+    border-radius: 30px; 
+    overflow: hidden;
+  }
+  
+  #homePageContent, #allTasksContent, #leadersContent, #gamesContent {
+      display: none; 
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px; 
+    padding: 5px 0; 
+  }
+  
+  .app-title-bar {
+      margin-top: 10px; 
+      margin-bottom: 20px;
+      padding-top: 5px; 
+  }
+  
+  .task-section {
+    margin-bottom: 30px;
+  }
+  
+  .task-section h3 {
+    font-size: 16px;
+    color: #fff; 
+    margin-bottom: 5px;
+    font-weight: 500;
+  }
+  
+  .task-section .sub-header {
+      font-size: 13px;
+      color: #8a8a8e;
+      margin-bottom: 15px;
+  }
+
+  .task-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #1c1c1e;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  
+  .task-info {
+      display: flex;
+      align-items: center;
+  }
+  
+  .task-icon {
+      font-size: 24px;
+      margin-right: 10px;
+  }
+
+  .task-title {
+      font-weight: 500;
+  }
+  
+  .task-subtitle {
+      font-size: 12px;
+      color: #8a8a8e;
+  }
+
+  /* Colorful Claim Buttons (Gradient) */
+  .claim-btn {
+      padding: 8px 20px;
+      background: linear-gradient(45deg, #FFC900, #FF7043); 
+      color: #111;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      min-width: 80px; 
+      box-shadow: 0 4px 10px rgba(255, 152, 0, 0.7); 
+      transition: all 0.2s;
+  }
+  .claim-btn:disabled {
+      background: #444 !important;
+      color: #888;
+      box-shadow: none;
+      cursor: default;
+  }
+  .claim-btn:active:not(:disabled) {
+      transform: scale(0.95);
+      box-shadow: 0 2px 5px rgba(255, 152, 0, 0.7);
+  }
+  
+  /* Navigation Bar */
+  .nav-bar {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    max-width: 400px;
+    background-color: #1f1f1f;
+    background-image: linear-gradient(90deg, #1c1c1e, #3a3a3a); 
+    border-top: 1px solid #333;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 5px 0;
+    box-sizing: border-box;
+  }
+
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-decoration: none;
+    color: #8a8a8e;
+    font-size: 10px;
+    padding: 5px;
+  }
+
+  .nav-item i {
+    font-size: 20px;
+    margin-bottom: 2px;
+  }
+  
+  .nav-item.active {
+    color: #ffc900;
+    filter: drop-shadow(0 0 5px #FFC900);
+  }
+  
+  /* Withdraw Button Style (Top Right) */
+  .withdraw-btn-top {
+      padding: 5px 10px;
+      background-color: #28a745; 
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      position: relative;
+      z-index: 10;
+  }
+  
+  /* Premium Token Display Style */
+  .premium-token-display {
+      display: flex;
+      align-items: center;
+      padding: 5px 10px;
+      background: #2a2a2a; 
+      border: 1px solid #FFC900; 
+      border-radius: 15px; 
+      color: #FFC900; 
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 0 8px rgba(255, 201, 0, 0.7); 
+  }
+
+  .premium-token-display span {
+      font-size: 16px; 
+      margin-left: 5px;
+      margin-right: 5px;
+  }
+
+  /* Custom styles for the highlighted task */
+  .task-item-highlight {
+      background: #4a3400 !important; 
+      color: #fff;
+      box-shadow: 0 0 5px rgba(255, 193, 7, 0.3);
+  }
+  
+  .task-item-highlight .claim-btn {
+      background: linear-gradient(45deg, #FFC900, #FF7043); 
+  }
+  
+  /* MODAL CENTERING STYLES */
+  #withdrawModal {
+      display: none; 
+      position: fixed; 
+      top: 0; 
+      left: 0; 
+      width: 100%; 
+      height: 100%; 
+      background: rgba(0, 0, 0, 0.8); 
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+  }
+  .modal-content-box {
+      background: #1f1f1f; 
+      max-width: 350px; 
+      width: 90%; 
+      padding: 20px; 
+      border-radius: 10px; 
+      border: 1px solid #333; 
+      box-shadow: 0 0 20px rgba(255, 193, 7, 0.5);
+  }
+
+</style>
+
+<script src="//libtl.com/sdk.js" data-zone="10225528" data-sdk="show_10225528"></script>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0;">
+        
+        <div></div> 
+        
+        <div style="display: flex; align-items: center;">
+             
+             <div class="premium-token-display" style="margin-right: 15px;">
+                🪙 <span id="balanceDisplay">--</span> Tokens
+             </div>
+             
+             <button id="withdrawBtn" class="withdraw-btn-top" onclick="showWithdrawPrompt()">Withdraw</button>
+        </div>
+    </div>
+
+    <div class="header">
+        <span style="color: #fff; font-size: 16px;">Close</span>
+        <span style="color: #8a8a8e; font-size: 14px; text-align: center;">Your app<br><span style="font-size: 10px;">mini app</span></span>
+        <span style="color: #fff; font-size: 20px;">...</span>
+    </div>
+    
+    
+    <div id="homePageContent">
+        <div class="task-section app-title-bar">
+            <h3>Quick Tasks</h3>
+            <p class="sub-header">Get rewards for quick interactions</p>
+            
+            <div class="task-item task-item-highlight">
+                <div class="task-info">
+                    <span class="task-icon">🤩</span>
+                    <div>
+                        <div class="task-title">Watch short ads</div>
+                        <div class="task-subtitle">Rewarded Interstitial (Reward: 1 Token)</div>
+                    </div>
+                </div>
+                <button id="interstitialClaimBtn" class="claim-btn">Claim</button>
+            </div>
+
+            <div class="task-item">
+                <div class="task-info">
+                    <span class="task-icon">😎</span>
+                    <div>
+                        <div class="task-title">Click to get reward</div>
+                        <div class="task-subtitle">Rewarded Popup (Reward: 1 Token)</div>
+                    </div>
+                </div>
+                <button id="popupClaimBtn" class="claim-btn">Claim</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="allTasksContent">
+        <div class="task-section">
+            <h3>Daily Task</h3>
+            <p class="sub-header">Click to watch video and claim reward daily</p>
+            <div class="task-item">
+                <div class="task-info">
+                    <span class="task-icon">🎬</span>
+                    <div>
+                        <div class="task-title">Watch Video (Daily)</div>
+                        <div class="task-subtitle">Full Screen Ad (Reward: 1 Token)</div>
+                    </div>
+                </div>
+                <button id="dailyVideoClaimBtn" class="claim-btn">Watch</button>
+            </div>
+        </div>
+
+        <div class="task-section">
+            <h3>Bonus & One-Time Tasks</h3>
+            <p class="sub-header">Complete these actions for bonus tokens</p>
+            
+            <div class="task-item">
+                <div class="task-info">
+                    <span class="task-icon">🐦</span>
+                    <div>
+                        <div class="task-title">Follow us on X (Twitter)</div>
+                        <div class="task-subtitle">Connect your account (One-Time Reward: 5 Tokens)</div>
+                    </div>
+                </div>
+                <button id="followXBtn" class="claim-btn">Claim</button>
+            </div>
+
+            <div class="task-item">
+                <div class="task-info">
+                    <span class="task-icon">🫂</span>
+                    <div>
+                        <div class="task-title">Refer a Friend</div>
+                        <div class="task-subtitle">Share your unique link (Reward: 10 Tokens per user)</div>
+                    </div>
+                </div>
+                <button id="referBtn" class="claim-btn">Share Link</button>
+            </div>
+
+            <div class="task-item">
+                <div class="task-info">
+                    <span class="task-icon">📝</span>
+                    <div>
+                        <div class="task-title">Complete a Survey</div>
+                        <div class="task-subtitle">Takes ~2 minutes (One-Time Reward: 3 Tokens)</div>
+                    </div>
+                </div>
+                <button id="surveyBtn" class="claim-btn">Claim</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="leadersContent">
+        <div class="task-section" style="padding: 50px 0;">
+            <h3 style="text-align: center;">🏆 Leaderboard Page 🏆</h3>
+            <p class="sub-header" style="text-align: center;">Leaderboard data will be shown here.</p>
+        </div>
+    </div>
+
+    <div id="gamesContent">
+        <div class="task-section" style="padding: 50px 0;">
+            <h3 style="text-align: center;">🎮 Games Page 🎮</h3>
+            <p class="sub-header" style="text-align: center;">Mini-games or links to games will be here.</p>
+        </div>
+    </div>
+
+</div>
+
+<div id="withdrawModal" style="display: none;">
+    <div class="modal-content-box">
+        <h3 style="color: #FFC900; margin-top: 0; border-bottom: 1px solid #333; padding-bottom: 10px;">💵 Token Withdrawal</h3>
+        
+        <p style="color: #ccc; font-size: 14px;">Minimum withdrawal is 100 Tokens (1,000 Taka).</p>
+        <p id="currentBalanceWithdraw" style="color: #FFC900; font-weight: bold; margin-bottom: 15px;">Your Balance: -- Tokens</p>
+
+        <label for="bknNumber" style="display: block; margin: 15px 0 5px; color: #fff;">Add your bKash or Nagad number:</label>
+        <input type="number" id="bknNumber" placeholder="e.g., 017xxxxxxxx (10+ digits)" style="width: 90%; padding: 10px; border-radius: 5px; border: 1px solid #444; background: #000; color: #fff;">
+        
+        <button id="confirmWithdrawBtn" style="width: 100%; padding: 10px; margin-top: 20px; background: #28a745; color: #fff; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;">Confirm Withdrawal (1,000 Tk)</button>
+        
+        <button onclick="closeWithdrawModal()" style="width: 100%; padding: 10px; margin-top: 10px; background: #444; color: #fff; border: none; border-radius: 5px; cursor: pointer;">Cancel</button>
+    </div>
+</div>
+<div class="nav-bar">
+    <a href="#" class="nav-item active" id="homeNav">
+        <i>🏠</i>
+        <span>Home</span>
+    </a>
+    <a href="#" class="nav-item" id="leadersNav">
+        <i>🏆</i>
+        <span>Leaders</span>
+    </a>
+    <a href="#" class="nav-item" id="allTasksNav">
+        <i>📋</i>
+        <span>All tasks</span>
+    </a>
+    <a href="#" class="nav-item" id="gamesNav">
+        <i>🎮</i>
+        <span>Games</span>
+    </a>
+</div>
+
+<script type="module">
+  // --- Firebase SDK Imports ---
+  // Note: 'get' is added for a one-time read of referral status in RTDB
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getDatabase, ref, onValue, update, runTransaction, push, serverTimestamp, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+
+  // --- 1. Firebase Configuration (Using the credentials you provided) ---
+  const firebaseConfig = {
+    apiKey: "AIzaSyDyKk1wQ2VB9k7OzOGoAmnA7oG9i3HqSQc",
+    authDomain: "watch-ad-fa72b.firebaseapp.com",
+    databaseURL: "https://watch-ad-fa72b-default-rtdb.firebaseio.com",
+    projectId: "watch-ad-fa72b",
+    storageBucket: "watch-ad-fa72b.firebasestorage.app",
+    messagingSenderId: "323236662672",
+    appId: "1:323236662672:web:b83cde13cf17261e35b715"
+  };
+
+  // --- 2. Initialize Firebase Services ---
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+  
+  // --- Global State & Constants ---
+  const TK_PER_TOKEN = 10; 
+  const WITHDRAWAL_COST = 100; 
+  const TK_WITHDRAWAL_AMOUNT = WITHDRAWAL_COST * TK_PER_TOKEN; 
+  const DAILY_AD_LIMIT = 10; // দৈনিক অ্যাড সীমা 
+  const REFERRAL_REWARD = 10; // প্রতি নতুন ইউজার জয়েন করলে রেফারার এই টোকেন পাবে
+  const REFERRAL_KEY = "ref_"; // রেফারেল লিংকের প্রিফিক্স
+  
+  // --- রেফারেল লিংকের জন্য বেস ইউআরএল ---
+  const APP_BASE_URL = "https://t.me/your_miniapp_bot?start="; 
+
+  let currentUserId = null;
+  let userTokenBalance = 0; 
+  let isFirebaseReady = false;
+  
+  let userTasks = {
+      dailyAdCount: 0,
+      dailyLastReset: 0, 
+      followXClaimed: false,
+      surveyClaimed: false,
+  };
+
+
+  // --- 3. Element Selectors ---
+  const interstitialClaimBtn = document.getElementById('interstitialClaimBtn');
+  const popupClaimBtn = document.getElementById('popupClaimBtn');
+  const dailyVideoClaimBtn = document.getElementById('dailyVideoClaimBtn'); 
+  const balanceDisplay = document.getElementById('balanceDisplay');
+  const withdrawModal = document.getElementById('withdrawModal');
+  const bknNumberInput = document.getElementById('bknNumber');
+  const confirmWithdrawBtn = document.getElementById('confirmWithdrawBtn');
+  const currentBalanceWithdraw = document.getElementById('currentBalanceWithdraw');
+  
+  const followXBtn = document.getElementById('followXBtn');
+  const referBtn = document.getElementById('referBtn');
+  const surveyBtn = document.getElementById('surveyBtn');
+  
+  // --- 4. Extract Referrer ID from URL (Telegram Mini App Logic) ---
+  let referrerId = null;
+
+  // Function to safely get start_param, checking both Telegram WebApp and standard URL
+  function getStartParam() {
+      // 1. Check Telegram WebApp initDataUnsafe
+      if (window.Telegram?.WebApp?.initDataUnsafe?.start_param) {
+          return window.Telegram.WebApp.initDataUnsafe.start_param;
+      }
+      // 2. Check standard URL search params (fallback for development)
+      const urlParams = new URLSearchParams(window.location.search);
+      const startParam = urlParams.get('start');
+      if (startParam) {
+          return startParam;
+      }
+      return null;
+  }
+
+  const startParam = getStartParam();
+
+  if (startParam && startParam.startsWith(REFERRAL_KEY)) {
+      referrerId = startParam.substring(REFERRAL_KEY.length);
+      console.log("Referrer ID found:", referrerId);
+  }
+
+
+  // --- Utility Functions ---
+  
+  function updateBalanceDisplay() {
+      balanceDisplay.textContent = userTokenBalance.toLocaleString();
+      currentBalanceWithdraw.textContent = `Your Balance: ${userTokenBalance.toLocaleString()} Tokens`;
+  }
+
+  function closeWithdrawModal() {
+      withdrawModal.style.display = 'none';
+  }
+  window.closeWithdrawModal = closeWithdrawModal; 
+
+  function showWithdrawPrompt() {
+      bknNumberInput.value = '';
+      withdrawModal.style.display = 'flex'; 
+      updateBalanceDisplay(); 
+  }
+  window.showWithdrawPrompt = showWithdrawPrompt; 
+
+  function updateTaskButtonStates() {
+      const adsRemaining = DAILY_AD_LIMIT - userTasks.dailyAdCount;
+      const isDisabled = adsRemaining <= 0;
+      
+      interstitialClaimBtn.disabled = isDisabled;
+      dailyVideoClaimBtn.disabled = isDisabled;
+
+      if (isDisabled) {
+          const limitReachedText = 'সীমা পূরণ';
+          interstitialClaimBtn.textContent = limitReachedText;
+          dailyVideoClaimBtn.textContent = limitReachedText;
+          interstitialClaimBtn.style.background = '#8B0000'; 
+          dailyVideoClaimBtn.style.background = '#8B0000'; 
+      } else {
+          const activeText = `Claim (${adsRemaining} left)`;
+          interstitialClaimBtn.textContent = activeText;
+          dailyVideoClaimBtn.textContent = 'Watch';
+          interstitialClaimBtn.style.background = ''; 
+          dailyVideoClaimBtn.style.background = '';
+      }
+
+      setOneTimeButtonState('followXBtn', userTasks.followXClaimed);
+      setOneTimeButtonState('surveyBtn', userTasks.surveyClaimed);
+  }
+
+  function setOneTimeButtonState(btnId, isClaimed) {
+      const btn = document.getElementById(btnId);
+      if (isClaimed) {
+          btn.textContent = 'Done';
+          btn.disabled = true;
+          btn.style.background = '#4CAF50';
+      } else {
+          btn.textContent = 'Claim';
+          btn.disabled = false;
+      }
+  }
+
+  /**
+   * ক্লিপবোর্ডে টেক্সট কপি করার ফাংশন (iFrame এর জন্য)
+   */
+  function copyToClipboard(text) {
+      const tempInput = document.createElement('textarea');
+      tempInput.value = text;
+      // স্ক্রীন থেকে লুকিয়ে রাখুন
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+          const successful = document.execCommand('copy');
+          document.body.removeChild(tempInput);
+          return successful;
+      } catch (err) {
+          document.body.removeChild(tempInput);
+          console.error('Copy failed:', err);
+          return false;
+      }
+  }
+  window.copyToClipboard = copyToClipboard; 
+
+  // --- টোকেন যোগ ও অ্যাড কাউন্টার ইনক্রিমেন্টের মাস্টার ফাংশন ---
+  async function addTokensAndIncrementAdCount(rewardAmount) {
+      if (!currentUserId) return false;
+      const today = new Date().setHours(0, 0, 0, 0);
+      
+      try {
+          // ১. ব্যালেন্স আপডেট
+          await update(ref(db, `users/${currentUserId}`), { 
+              balance: userTokenBalance + rewardAmount 
+          });
+
+          // ২. অ্যাড কাউন্টার এবং শেষ রিসেট টাইম আপডেট
+          const updates = {};
+          updates[`users/${currentUserId}/tasks/dailyAdCount`] = (userTasks.dailyAdCount + 1);
+          updates[`users/${currentUserId}/tasks/dailyLastReset`] = today;
+          await update(ref(db), updates);
+
+          console.log(`Successfully rewarded ${rewardAmount} tokens and incremented ad count.`);
+          return true;
+      } catch (error) {
+          console.error("Ad reward and count update failed:", error);
+          alert("❌ Error: ব্যালেন্স আপডেট করা সম্ভব হয়নি। পরে আবার চেষ্টা করুন।");
+          return false;
+      }
+  }
+  
+  // --- টাস্কের জন্য টোকেন যোগ এবং ফ্লাগ সেট করার ফাংশন ---
+  async function addTokensAndSetClaimed(rewardAmount, taskKey) {
+      if (!currentUserId) return false;
+      
+      try {
+          // ১. ব্যালেন্স আপডেট
+          await update(ref(db, `users/${currentUserId}`), { 
+              balance: userTokenBalance + rewardAmount 
+          });
+
+          // ২. টাস্ক ফ্লাগ সেট করা
+          const updates = {};
+          updates[`users/${currentUserId}/tasks/${taskKey}`] = true;
+          await update(ref(db), updates);
+
+          console.log(`Successfully rewarded ${rewardAmount} tokens for task: ${taskKey}.`);
+          return true;
+      } catch (error) {
+          console.error("One-time task update failed:", error);
+          alert("❌ Error: টাস্ক বা ব্যালেন্স আপডেট করা সম্ভব হয়নি। পরে আবার চেষ্টা করুন।");
+          return false;
+      }
+  }
+
+  /**
+   * Increments the global app view counter using Firebase increment.
+   */
+  async function incrementAppViews() {
+      try {
+          // Use runTransaction to safely increment the global counter
+          await runTransaction(ref(db, 'totalAppViews'), (currentValue) => {
+              return (currentValue || 0) + 1;
+          });
+          console.log("App view count incremented successfully.");
+      } catch (error) {
+          console.error("Failed to increment app view count:", error);
+      }
+  }
+  
+  /**
+   * Processes the referral reward for the referrer if the new user is coming from a link.
+   * @param {string} newUserId The UID of the newly signed-in user.
+   * @param {string} refId The UID of the referrer.
+   */
+  async function processReferralReward(newUserId, refId) {
+      // 1. নতুন ইউজার এবং রেফারার একই হওয়া উচিত নয় (Self-Referral Check)
+      if (newUserId === refId) {
+          console.log("Self-referral detected. Skipping reward.");
+          return;
+      }
+      
+      const newUserTasksRef = ref(db, `users/${newUserId}/tasks`);
+      
+      try {
+          // 2. এই রেফারেলটি ইতিমধ্যে প্রসেস করা হয়েছে কিনা তা পরীক্ষা করা
+          const snapshot = await get(newUserTasksRef);
+          const tasksData = snapshot.val() || {};
+          
+          if (tasksData.referrerProcessed) {
+              console.log("Referral already processed for this user.");
+              return;
+          }
+
+          // 3. রেফারারের ব্যালেন্সে পুরস্কার যোগ করা (transaction-এর মাধ্যমে নিরাপত্তার সাথে)
+          const referrerBalanceRef = ref(db, `users/${refId}/balance`);
+          const transactionResult = await runTransaction(referrerBalanceRef, (currentBalance) => {
+              // যদি রেফারার থাকে, তার ব্যালেন্স আপডেট করুন
+              const balance = currentBalance || 0;
+              return balance + REFERRAL_REWARD;
+          });
+
+          if (transactionResult.committed) {
+              // 4. নতুন ইউজারের অ্যাকাউন্টে ফ্ল্যাগ সেট করা
+              const updates = {};
+              updates[`referrerProcessed`] = true;
+              updates[`referredBy`] = refId;
+              await update(newUserTasksRef, updates);
+              
+              // 5. রেফারেল লগ রাখা (ঐচ্ছিক)
+              await push(ref(db, `referralLogs/${refId}`), {
+                  referredUserId: newUserId,
+                  timestamp: serverTimestamp(),
+                  rewardGiven: REFERRAL_REWARD
+              });
+
+              console.log(`Referral reward of ${REFERRAL_REWARD} tokens granted to referrer ${refId}.`);
+              // এইখানে নতুন ইউজারকে কোনো অ্যালার্ট দেখানো হলো না, যাতে সে অ্যাপের স্বাভাবিক কার্যক্রমে ফোকাস করতে পারে।
+          } else {
+              console.error("Referral reward transaction failed or aborted.");
+          }
+
+      } catch (error) {
+          console.error("Error processing referral reward:", error);
+      }
+  }
+
+
+  // --- 5. Firebase Authentication and Data Loading ---
+  onAuthStateChanged(auth, (user) => {
+      if (user) {
+          currentUserId = user.uid;
+          isFirebaseReady = true;
+          console.log("User signed in anonymously. UID:", currentUserId);
+          
+          // IMPORTANT: Increment view count on every successful login/load
+          incrementAppViews();
+
+          // NEW: Check and process referral rewards
+          if (referrerId) {
+              // Self-referral protection is handled inside processReferralReward
+              processReferralReward(currentUserId, referrerId);
+          }
+
+          // ৪.১. ইউজার ব্যালেন্স রিয়েল-টাইমে লোড করা
+          onValue(ref(db, `users/${currentUserId}/balance`), (snapshot) => {
+              userTokenBalance = snapshot.val() || 0;
+              updateBalanceDisplay();
+          });
+          
+          // ৪.২. ইউজার টাস্ক স্ট্যাটাস রিয়েল-টাইমে লোড করা
+          onValue(ref(db, `users/${currentUserId}/tasks`), (snapshot) => {
+              const data = snapshot.val() || {};
+              const today = new Date().setHours(0, 0, 0, 0); 
+
+              if (data.dailyLastReset !== today) {
+                  userTasks.dailyAdCount = 0;
+                  update(ref(db, `users/${currentUserId}/tasks`), { 
+                      dailyAdCount: 0, 
+                      dailyLastReset: today 
+                  });
+              } else {
+                  userTasks.dailyAdCount = data.dailyAdCount || 0;
+              }
+
+              userTasks.followXClaimed = data.followXClaimed || false;
+              userTasks.surveyClaimed = data.surveyClaimed || false;
+
+              updateTaskButtonStates();
+          });
+          
+      } else {
+          // ৪.৩. নামহীন লগইন 
+          signInAnonymously(auth)
+              .then(() => console.log("Anonymous sign-in complete."))
+              .catch((error) => console.error("Anonymous sign-in failed:", error));
+      }
+  });
+
+
+  // --- 6. Withdrawal Logic (unchanged) ---
+  confirmWithdrawBtn.addEventListener('click', async () => {
+      if (!isFirebaseReady) {
+          alert("❌ অ্যাপটি চালু হচ্ছে। কিছুক্ষণ অপেক্ষা করুন।");
+          return;
+      }
+
+      const number = bknNumberInput.value.trim();
+
+      if (userTokenBalance < WITHDRAWAL_COST) {
+          alert(`❌ পর্যাপ্ত টোকেন নেই। উইথড্র করতে আপনার কমপক্ষে ${WITHDRAWAL_COST} টোকেন (৳ ${TK_WITHDRAWAL_AMOUNT.toLocaleString()}) দরকার।`);
+          return; 
+      }
+      
+      if (!number || number.length < 10 || isNaN(number)) {
+          alert("❌ সঠিক ১০+ ডিজিটের বিকাশ/নগদ মোবাইল নাম্বার দিন।");
+          return;
+      }
+      
+      confirmWithdrawBtn.disabled = true;
+
+      try {
+          const deductionSuccess = await runTransaction(ref(db, `users/${currentUserId}/balance`), (currentBalance) => {
+              if (currentBalance >= WITHDRAWAL_COST) {
+                  return currentBalance - WITHDRAWAL_COST;
+              } else {
+                  return undefined; 
+              }
+          });
+
+          if (deductionSuccess.committed) {
+              const newRequest = {
+                  userId: currentUserId,
+                  amountTokens: WITHDRAWAL_COST,
+                  bkashNagad: number,
+                  timestamp: serverTimestamp(), 
+                  status: "pending" 
+              };
+
+              await push(ref(db, 'withdrawals'), newRequest);
+              
+              alert(`✅ সফল! ${WITHDRAWAL_COST} টোকেন কাটা হয়েছে (৳ ${TK_WITHDRAWAL_AMOUNT.toLocaleString()})। আপনার উইথড্রয়াল রিকোয়েস্ট অ্যাডমিন অনুমোদনের জন্য পেন্ডিং আছে।`);
+              closeWithdrawModal();
+          } else {
+              alert("❌ উইথড্রয়াল ব্যর্থ হয়েছে। ব্যালেন্স সমস্যা থাকতে পারে।");
+          }
+
+      } catch (error) {
+          console.error("Withdrawal processing error:", error);
+          alert("❌ উইথড্রয়াল প্রক্রিয়াকরণের সময় একটি ত্রুটি হয়েছে।");
+      } finally {
+          confirmWithdrawBtn.disabled = false;
+      }
+  });
+
+
+  // --- 7. Reward Logic: Ad and Task Handlers ---
+
+  // ৭.১. Watch short ads (Interstitial)
+  interstitialClaimBtn.addEventListener('click', () => {
+    if (!isFirebaseReady) return alert("অ্যাপ লোড হওয়া পর্যন্ত অপেক্ষা করুন।");
+    if (userTasks.dailyAdCount >= DAILY_AD_LIMIT) return alert("আজকের অ্যাড দেখার সীমা পূরণ হয়েছে (দৈনিক ১০টি)। আগামীকাল চেষ্টা করুন।");
+
+    show_10225528({ ymid: currentUserId }) 
+      .then(async () => {
+        const success = await addTokensAndIncrementAdCount(1);
+        if (success) {
+            alert('🎉 আপনি একটি অ্যাড দেখেছেন! ১ টোকেন যোগ হয়েছে।');
+        }
+      })
+      .catch(() => alert('অ্যাড উপলব্ধ নয়। পরে আবার চেষ্টা করুন।'));
+  });
+
+  // ৭.২. Click to get reward (Popup) - Placeholder Logic
+  popupClaimBtn.addEventListener('click', async () => {
+    if (!isFirebaseReady) return alert("অ্যাপ লোড হওয়া পর্যন্ত অপেক্ষা করুন।");
+
+    if (popupClaimBtn.disabled) return; 
+
+    show_10225528({ type: 'pop', ymid: currentUserId }) 
+      .then(async () => {
+        const success = await addTokensAndSetClaimed(1, 'popupClaimed'); 
+        if (success) {
+            alert('✅ Popup triggered! ১ টোকেন যোগ হয়েছে।');
+            popupClaimBtn.textContent = 'Claimed';
+            popupClaimBtn.disabled = true;
+        }
+      })
+      .catch(() => alert('Popup failed to open. Please try again later.'));
+  });
+  
+  // ৭.৩. Watch Video (Daily Task)
+  dailyVideoClaimBtn.addEventListener('click', () => {
+      if (!isFirebaseReady) return alert("অ্যাপ লোড হওয়া পর্যন্ত অপেক্ষা করুন।");
+      if (userTasks.dailyAdCount >= DAILY_AD_LIMIT) return alert("আজকের অ্যাড দেখার সীমা পূরণ হয়েছে (দৈনিক ১০টি)। আগামীকাল চেষ্টা করুন।");
+      
+      show_10225528({ ymid: currentUserId }) 
+      .then(async () => {
+        const success = await addTokensAndIncrementAdCount(1);
+        if (success) {
+            alert('🎉 Daily Video দেখা হয়েছে! ১ টোকেন যোগ হয়েছে।');
+        }
+      })
+      .catch(() => alert('অ্যাড উপলব্ধ নয়। পরে আবার চেষ্টা করুন।'));
+  });
+
+
+  // ৭.৪. বোনাস টাস্ক (একবারের জন্য) 
+  
+  // Task: Follow us on X 
+  followXBtn.addEventListener('click', async () => {
+      if (!isFirebaseReady) return alert("অ্যাপ লোড হওয়া পর্যন্ত অপেক্ষা করুন।");
+      if (userTasks.followXClaimed) return alert("এই টাস্কটি আপনি একবারই করতে পারবেন।");
+
+      const success = await addTokensAndSetClaimed(5, 'followXClaimed');
+      if (success) {
+          alert('🎉 X-এ ফলো করার জন্য ৫ টোকেন যোগ হয়েছে!');
+      }
+  });
+
+  // Task: Refer a Friend (Link Generation and Copying)
+  referBtn.addEventListener('click', async () => {
+      if (!isFirebaseReady) return alert("অ্যাপ লোড হওয়া পর্যন্ত অপেক্ষা করুন।");
+      
+      // রেফারেল লিংক তৈরি 
+      const referralLink = `${APP_BASE_URL}${REFERRAL_KEY}${currentUserId}`;
+      const copySuccess = copyToClipboard(referralLink);
+
+      if (copySuccess) {
+          alert(`🔗 আপনার রেফারেল লিংক সফলভাবে কপি করা হয়েছে!\nআপনার বন্ধুদের সাথে শেয়ার করুন। প্রতি নতুন ইউজার জয়েন করলে আপনি ${REFERRAL_REWARD} টোকেন পাবেন।\n\n🔗 লিংক: ${referralLink}`);
+          referBtn.textContent = 'Link Copied!';
+          setTimeout(() => {
+              referBtn.textContent = 'Share Link';
+          }, 3000);
+      } else {
+          alert("❌ লিংক কপি করা সম্ভব হয়নি। ম্যানুয়ালি কপি করুন: " + referralLink);
+      }
+  });
+
+  // Task: Complete a short survey
+  surveyBtn.addEventListener('click', async () => {
+      if (!isFirebaseReady) return alert("অ্যাপ লোড হওয়া পর্যন্ত অপেক্ষা করুন।");
+      if (userTasks.surveyClaimed) return alert("এই সার্ভে টাস্কটি আপনি একবারই করতে পারবেন।");
+      
+      const success = await addTokensAndSetClaimed(3, 'surveyClaimed');
+      if (success) {
+          alert('🎉 আপনার মতামতের জন্য ধন্যবাদ! ৩ টোকেন যোগ হয়েছে!');
+      }
+  });
+
+
+  // --- 8. Navigation Logic (Retained) ---
+  const homeNav = document.getElementById('homeNav');
+  const leadersNav = document.getElementById('leadersNav');
+  const allTasksNav = document.getElementById('allTasksNav');
+  const gamesNav = document.getElementById('gamesNav');
+  const homePageContent = document.getElementById('homePageContent');
+  const allTasksContent = document.getElementById('allTasksContent');
+  const leadersContent = document.getElementById('leadersContent');
+  const gamesContent = document.getElementById('gamesContent');
+
+
+  function showContent(contentId) {
+      homePageContent.style.display = 'none';
+      allTasksContent.style.display = 'none';
+      leadersContent.style.display = 'none';
+      gamesContent.style.display = 'none';
+      withdrawModal.style.display = 'none'; 
+
+      const navItems = [homeNav, leadersNav, allTasksNav, gamesNav];
+      navItems.forEach(nav => nav.classList.remove('active'));
+
+      if (contentId === 'home') {
+          homePageContent.style.display = 'block';
+          homeNav.classList.add('active');
+      } else if (contentId === 'allTasks') {
+          allTasksContent.style.display = 'block';
+          allTasksNav.classList.add('active');
+      } else if (contentId === 'leaders') {
+          leadersContent.style.display = 'block';
+          leadersNav.classList.add('active');
+      } else if (contentId === 'games') {
+          gamesContent.style.display = 'block';
+          gamesNav.classList.add('active');
+      }
+  }
+  
+  // --- Navigation Event Listeners ---
+  document.addEventListener('DOMContentLoaded', () => {
+      if (window.Telegram?.WebApp) Telegram.WebApp.ready();
+      
+      homeNav.addEventListener('click', (e) => { e.preventDefault(); showContent('home'); });
+      leadersNav.addEventListener('click', (e) => { e.preventDefault(); showContent('leaders'); });
+      allTasksNav.addEventListener('click', (e) => { e.preventDefault(); showContent('allTasks'); });
+      gamesNav.addEventListener('click', (e) => { e.preventDefault(); showContent('games'); });
+
+      showContent('home'); 
+  });
+  
+</script>
+</body>
+</html>
+
